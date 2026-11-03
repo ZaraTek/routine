@@ -37,8 +37,16 @@ export function punchesInWeek(task, doneKeys, date) {
   return out
 }
 
+// On hold on `key` if it's inside a finished hold ({from, to}, inclusive) or on/after the current one
+export function isOnHold(task, key) {
+  if (task.paused_from && key >= task.paused_from) return true
+  return (task.hold_periods ?? []).some((h) => key >= h.from && key <= h.to)
+}
+
+// Exists and isn't on hold on `date`; held days are never due, so they can't become strikes
 export function isActiveOn(task, date) {
-  return toDateKey(date) >= toDateKey(new Date(task.created_at))
+  const key = toDateKey(date)
+  return key >= toDateKey(new Date(task.created_at)) && !isOnHold(task, key)
 }
 
 // Punch cards aren't due on a specific day, so this is false for them
@@ -99,10 +107,10 @@ export function scoreMonth(tasks, doneKeys, monthStartKey, todayKey) {
   return { misses, due, done }
 }
 
-// A punch card's result for the week starting Monday `ws`, or null if the card didn't exist
-// for that whole week (the week it was created in doesn't count)
+// A punch card's result for the week starting Monday `ws`, or null unless the card was active
+// all week (so the week it was created in, or any week touching a hold, doesn't count)
 function punchWeek(task, doneKeys, ws) {
-  if (toDateKey(ws) < toDateKey(new Date(task.created_at))) return null
+  for (let i = 0; i < 7; i++) if (!isActiveOn(task, addDays(ws, i))) return null
   return { target: task.punch_target, punched: Math.min(punchesInWeek(task, doneKeys, ws).length, task.punch_target) }
 }
 

@@ -460,6 +460,31 @@ function Checklist({ user }) {
     setEditing(null)
   }
 
+  // put the task being edited on hold, or resume it (recording the finished hold so it never earns strikes)
+  async function setHold(hold) {
+    const task = editing
+    const yesterdayKey = toDateKey(addDays(new Date(), -1))
+    const fields = hold
+      ? { paused_from: todayKey }
+      : {
+          paused_from: null,
+          hold_periods: [
+            ...(task.hold_periods ?? []),
+            ...(yesterdayKey >= task.paused_from ? [{ from: task.paused_from, to: yesterdayKey }] : []),
+          ],
+        }
+    const { data, error } = await supabase.from('tasks').update(fields).eq('id', task.id).select().single()
+    if (error) {
+      return setError(
+        /paused_from|hold_periods/.test(error.message)
+          ? 'On hold needs one more database change: run supabase/004_task_holds.sql in the Supabase SQL Editor.'
+          : error.message,
+      )
+    }
+    setTasks((cur) => cur.map((t) => (t.id === data.id ? data : t)))
+    setEditing(null)
+  }
+
   async function remove() {
     const { error } = await supabase.from('tasks').delete().eq('id', editing.id)
     if (error) return setError(error.message)
@@ -676,7 +701,7 @@ function Checklist({ user }) {
             <h1>All tasks</h1>
             {tasks.length === 0 && <p className="empty">No tasks yet — add your first one.</p>}
             {SCHEDULE_GROUPS.map(([frequency, title, sortKey]) => {
-              const group = tasks.filter((t) => t.frequency === frequency)
+              const group = tasks.filter((t) => t.frequency === frequency && !t.paused_from)
               if (!sortKey) group.sort((a, b) => a.title.localeCompare(b.title))
               else group.sort((a, b) => sortKey(a) - sortKey(b) || a.title.localeCompare(b.title))
               return (
@@ -695,6 +720,26 @@ function Checklist({ user }) {
                 </HomeSection>
               )
             })}
+            <HomeSection
+              title="On hold"
+              count={tasks.some((t) => t.paused_from) ? String(tasks.filter((t) => t.paused_from).length) : null}
+            >
+              {tasks
+                .filter((t) => t.paused_from)
+                .map((t) => (
+                  <li key={t.id}>
+                    <button className="row held" onClick={() => setEditing(t)}>
+                      <span className="label">{t.title}</span>
+                      <span className="muted">
+                        Since {fromDateKey(t.paused_from).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
+                      </span>
+                      <span className="chevron" aria-hidden>
+                        ›
+                      </span>
+                    </button>
+                  </li>
+                ))}
+            </HomeSection>
             <div className="account">
               <span className="muted">Signed in as {user.email}</span>
               <button onClick={() => supabase.auth.signOut()}>Sign out</button>
@@ -719,6 +764,7 @@ function Checklist({ user }) {
           defaultFrequency={editing === 'new-punch' ? 'punch' : 'daily'}
           onSave={save}
           onDelete={remove}
+          onHold={setHold}
           onClose={() => setEditing(null)}
         />
       )}

@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { WEEKDAYS, WEEKDAY_NAMES } from './schedule'
+import { fromDateKey, WEEKDAYS, WEEKDAY_NAMES } from './schedule'
 
-export default function TaskForm({ task, defaultFrequency = 'daily', onSave, onDelete, onClose }) {
+export default function TaskForm({ task, defaultFrequency = 'daily', onSave, onDelete, onHold, onClose }) {
   const [title, setTitle] = useState(task?.title ?? '')
   const [frequency, setFrequency] = useState(task?.frequency ?? defaultFrequency)
   const [weekdays, setWeekdays] = useState(task?.weekdays ?? [new Date().getDay()])
@@ -114,6 +114,22 @@ export default function TaskForm({ task, defaultFrequency = 'daily', onSave, onD
             </select>
             {monthDay > 28 && <small className="muted">Shorter months use their last day.</small>}
           </label>
+        )}
+
+        {task && (
+          <div className={task.paused_from ? 'hold-box on-hold' : 'hold-box'}>
+            <span>
+              <strong>{task.paused_from ? 'On hold' : 'Taking a break?'}</strong>
+              <small className="muted">
+                {task.paused_from
+                  ? `Since ${fromDateKey(task.paused_from).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}. No strikes while it's paused.`
+                  : 'Pause it: it leaves Home and earns no strikes until you resume.'}
+              </small>
+            </span>
+            <button type="button" className={task.paused_from ? 'primary' : ''} onClick={() => onHold(!task.paused_from)}>
+              {task.paused_from ? 'Resume' : 'Put on hold'}
+            </button>
+          </div>
         )}
 
         <div className="actions">

@@ -8,6 +8,8 @@ create table if not exists tasks (
   weekdays int[] not null default '{}',   -- 0 = Sunday ... 6 = Saturday (weekly)
   month_day int,                          -- 1-31 (monthly; clamps to last day of short months)
   punch_target int check (punch_target between 1 and 7), -- punches per Monday-Sunday week (punch)
+  paused_from date,                       -- set while on hold
+  hold_periods jsonb not null default '[]', -- finished holds: [{from, to}]
   created_at timestamptz not null default now()
 );
 
