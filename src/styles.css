@@ -824,18 +824,13 @@ main > h1 {
   outline: 2px solid var(--accent);
   outline-offset: -2px;
 }
-.cal-day.perfect,
-.swatch.perfect {
-  background: var(--accent-soft);
-  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
-  color: var(--accent);
-  font-weight: 750;
-}
-.cal-day.missed,
-.swatch.missed {
-  background: var(--danger-soft);
-  border-color: color-mix(in srgb, var(--danger) 45%, transparent);
-  color: var(--danger);
+/* --done (0..1) blends red -> orange -> yellow -> green; oklch keeps the in-between colors bright */
+.cal-day.scored {
+  --done: 1;
+  --tone: color-mix(in oklch, var(--accent) calc(var(--done) * 100%), var(--danger));
+  background: color-mix(in srgb, var(--tone) 18%, var(--surface));
+  border-color: color-mix(in srgb, var(--tone) 50%, transparent);
+  color: var(--tone);
   font-weight: 750;
 }
 .cal-week {
@@ -876,6 +871,15 @@ main > h1 {
   height: 14px;
   border-radius: 4px;
   border: 1px solid var(--border);
+}
+.cal-scale {
+  width: 100%;
+}
+.scale-bar {
+  flex: 1;
+  height: 8px;
+  border-radius: 99px;
+  background: linear-gradient(in oklch to right, var(--danger), var(--accent));
 }
 .swatch.week {
   background: none;

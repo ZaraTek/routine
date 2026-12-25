@@ -74,12 +74,12 @@ export default function Calendar({ tasks, onOpenDay, onError, loadCompletions = 
       </div>
 
       <ul className="cal-legend">
-        <li>
-          <span className="swatch perfect" /> Everything done
+        <li className="cal-scale">
+          <span>None done</span>
+          <span className="scale-bar" aria-hidden />
+          <span>All done</span>
         </li>
-        <li>
-          <span className="swatch missed" /> Strike (number = tasks missed)
-        </li>
+        <li>Number on a day = tasks missed</li>
         {hasPunch && (
           <li>
             <span className="swatch week" /> Wk: punch cards for that week
@@ -103,18 +103,22 @@ function Week({ ws, month, tasks, doneKeys, todayKey, hasPunch, onOpenDay }) {
         const inMonth = d.getMonth() === month.getMonth()
         let cls = 'cal-day'
         let mark = null
+        let style
+        let label = d.toDateString()
         if (!inMonth) cls += ' out'
         if (key === todayKey) cls += ' today'
         if (doneKeys && key <= todayKey) {
           const { due, done } = dayResult(tasks, doneKeys, d)
-          if (due > 0 && done === due) cls += ' perfect'
-          else if (due > done && key < todayKey) {
-            cls += ' missed'
-            mark = due - done
+          // finished days are tinted from red (nothing done) to green (all done); today only once it's all done
+          if (due > 0 && (done === due || key < todayKey)) {
+            cls += ' scored'
+            style = { '--done': done / due }
+            mark = due - done || null
+            label += `, ${done} of ${due} done`
           }
         }
         return (
-          <button key={key} className={cls} onClick={() => onOpenDay(key)} aria-label={d.toDateString()}>
+          <button key={key} className={cls} style={style} onClick={() => onOpenDay(key)} aria-label={label}>
             <span>{d.getDate()}</span>
             {mark && <small>{mark}</small>}
           </button>
